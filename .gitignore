@@ -1,0 +1,19 @@
+# macOS
+.DS_Store
+
+# Safari extension converter output (Xcode project)
+Custom Header Injector/
+*.xcodeproj/
+xcuserdata/
+DerivedData/
+build/
+
+# Editor
+.vscode/
+.idea/
+
+# Claude
+.claude/
+
+# Logs
+*.log
