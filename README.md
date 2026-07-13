@@ -1,17 +1,16 @@
-# Custom Header Injector
+# HeaderX
 
-A lightweight browser extension for Chrome and Safari that lets you inject custom HTTP headers into web requests. Perfect for local development, testing APIs, and adding authentication tokens on the fly.
+A lightweight browser extension for Chrome and Safari that injects custom HTTP headers into web requests. Perfect for local development, testing APIs, and adding authentication tokens on the fly.
 
 ## Features
 
-- ✨ **Dynamic header management** — Add, edit, and remove headers through a popup UI
-- 📝 **Inline editing** — Click Edit to modify header names and values directly
-- 🔒 **Persistent storage** — Headers are saved and restored across browser sessions
-- 🎯 **URL filtering** — Target specific domains, or leave empty to apply to all URLs
-- 📁 **Profiles** — Save named sets of headers and switch between them
-- 📋 **JSON import/export** — Paste a JSON set to load headers at once, or export the current set
+- 🔘 **On/off toggle** — Flip the switch in the popup header to enable or disable injection instantly
+- 📋 **JSON-based configuration** — Define your headers as JSON in a single textarea
+- ☑️ **List view** — Switch to a key/value list where each header has its own on/off checkbox
+- 🌐 **Applies everywhere** — While turned on, headers are injected into requests to all URLs
+- 📁 **Profiles** — Save named header sets and switch between them
+- 🔒 **Persistent storage** — Settings survive browser restarts
 - 🚀 **Declarative Net Request API** — Uses native browser APIs (MV3 compliant)
-- 🔄 **Real-time updates** — Apply new rules without restarting the browser
 
 ## Installation
 
@@ -37,55 +36,53 @@ A lightweight browser extension for Chrome and Safari that lets you inject custo
 
 ## Usage
 
-### Adding Headers
+1. Click the **HeaderX** icon in your browser toolbar
+2. Enter your headers as JSON in the textarea. Two formats are accepted:
 
-1. Click the **Custom Header Injector** icon in your browser toolbar
-2. Optionally enter a **Target URL** (e.g., `localhost`, `127.0.0.1`, `api.example.com`) — leave it empty to apply headers to **all URLs**
-3. Type a header name (e.g., `Authorization`)
-4. Type the header value (e.g., `Bearer your-token-here`)
-5. Click **Add**
-6. Click **Save & Apply Rules**
+   ```json
+   [
+     { "name": "X-Custom-Header", "value": "value" },
+     { "name": "Authorization", "value": "Bearer token" }
+   ]
+   ```
 
-### Editing Headers
+   ```json
+   {
+     "X-Custom-Header": "value",
+     "Authorization": "Bearer token"
+   }
+   ```
 
-1. Click the **Edit** button next to the header you want to modify
-2. Update the header name and/or value in the input fields
-3. Click **Save** to apply changes, or **Cancel** to discard
-4. Click **Save & Apply Rules** to activate the updated rules
+3. Click **Save & Apply**
+4. Flip the **toggle** in the top-right corner to turn injection on or off
 
-### Removing Headers
+While the toggle is **on**, the saved headers are injected into every request. While **off**, nothing is injected — your JSON stays saved for next time.
 
-- Click the **Remove** button next to any header you want to delete
-- Click **Save & Apply Rules** to apply changes
+### List View
+
+Use the **JSON / List** switcher above the editor to change display modes:
+
+- **JSON** — edit headers as raw JSON text
+- **List** — see each header as a row with a checkbox to turn that individual header on or off; checkbox changes save and apply immediately
+
+In the array JSON format, each entry may carry an optional `"enabled"` flag (defaults to `true` when omitted):
+
+```json
+[
+  { "name": "X-Custom-Header", "value": "value" },
+  { "name": "Authorization", "value": "Bearer token", "enabled": false }
+]
+```
+
+A header stays saved while unchecked — it just isn't injected until you check it again.
 
 ### Profiles
 
-Save the current header set (including the target URL) under a name and reuse it later:
+Save the current JSON as a named set and reuse it later:
 
 - **Save** — type a profile name and click **Save Profile** (selecting an existing profile and clicking Save Profile overwrites it)
-- **Load** — pick a profile from the dropdown, click **Load**, then **Save & Apply Rules** to activate
+- **Load** — pick a profile from the dropdown, click **Load**, then **Save & Apply** to activate
 - **Delete** — pick a profile and click **Delete**
-
-### JSON Import / Export
-
-Load a whole header set at once by pasting JSON into the text box and clicking **Import JSON**. Accepted formats:
-
-```json
-[{ "name": "X-Custom-Header", "value": "value" }]
-```
-
-```json
-{
-  "urlFilter": "localhost",
-  "headers": [{ "name": "Authorization", "value": "Bearer token" }]
-}
-```
-
-```json
-{ "X-Custom-Header": "value", "Authorization": "Bearer token" }
-```
-
-Click **Export JSON** to dump the current set into the box for copying or sharing.
 
 ## File Structure
 
@@ -95,36 +92,16 @@ headerx/
 ├── background.js      # Service worker that applies rules
 ├── popup.html         # Popup UI
 ├── popup.js           # Popup UI logic
+├── icons/             # Extension icons
 └── README.md          # This file
 ```
 
 ## How It Works
 
-1. **background.js** listens for messages from the popup
-2. When you click **Save & Apply Rules**, the popup sends your headers to the service worker
-3. The service worker uses Chrome's **declarativeNetRequest API** to inject headers into HTTP requests
-4. Headers are stored in `chrome.storage.local` and persist automatically
-5. Rules are reloaded on browser startup
-
-## Configuration
-
-### Default Rules (on first install)
-
-When first installed, the extension comes with a sample configuration. You can reset it by deleting and re-adding headers.
-
-### Modifying Rules Programmatically
-
-To hardcode default headers, edit the `background.js` and the `loadState()` function in `popup.js`:
-
-```javascript
-// In popup.js loadState():
-const { headers: saved = [
-  { name: "X-Developer-Mode", value: "enabled" },
-  { name: "Authorization", value: "Bearer dev-token-123" }
-], urlFilter = "localhost" } = await chrome.storage.local.get([...]);
-```
-
-## API Reference
+1. The popup parses your JSON and sends it to the background service worker
+2. The service worker stores it in `chrome.storage.local` and uses Chrome's **declarativeNetRequest API** to register a header-injection rule
+3. The toggle simply adds or removes the rule — headers and profiles stay saved either way
+4. Rules are restored on browser startup
 
 ### Message Format (popup → background)
 
@@ -135,39 +112,26 @@ const { headers: saved = [
     { name: "Authorization", value: "Bearer token" },
     { name: "X-Custom-Header", value: "custom-value" }
   ],
-  urlFilter: "localhost"
+  enabled: true
 }
 ```
 
-### Supported Header Types
-
-Any HTTP header can be injected. Common use cases:
-
-| Header | Example |
-|--------|---------|
-| `Authorization` | `Bearer eyJhbGc...` |
-| `X-Custom-Header` | `custom-value` |
-| `X-Developer-Mode` | `enabled` |
-| `User-Agent` | `Custom-Agent/1.0` |
-| `Accept-Language` | `en-US` |
-
 ## Limitations
 
-- Headers are applied to all resource types (main frames, subframes, XHR, etc.)
-- To edit a header, delete and re-add it (no in-place editing yet)
-- Safari requires Xcode to load the extension
-- Unsigned extensions in Safari require developer mode to be enabled
+- Headers apply to **all URLs** while enabled — be careful with sensitive headers like `Authorization`, since they'll be sent to every site you visit
+- Headers are applied to main frames, subframes, XHR, and ping requests
+- Safari requires Xcode to load the extension, and unsigned extensions need developer mode enabled
 
 ## Troubleshooting
 
 **Headers not being applied:**
-- Make sure the **Target URL** matches your request domain (e.g., use `localhost` for `http://localhost:3000`)
-- Check that the header names and values are not empty
+- Check that the toggle in the top-right corner is turned **on**
+- Make sure you clicked **Save & Apply** after editing the JSON
 - Verify the extension is enabled in your browser settings
 
-**Storage not persisting:**
-- Clear browser cache and reload the extension
-- Check that `chrome.storage.local` permissions are granted in manifest.json
+**Invalid JSON errors:**
+- The textarea must contain a JSON array of `{"name": ..., "value": ...}` objects or a plain `{"Header": "value"}` map
+- Each header needs a non-empty name and a value
 
 **Safari extension won't load:**
 - Ensure **"Show features for web developers"** is checked in Safari Settings → Advanced

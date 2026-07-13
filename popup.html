@@ -11,7 +11,7 @@
 
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      width: 500px;
+      width: 420px;
       background: #f5f5f5;
       color: #333;
     }
@@ -19,17 +19,59 @@
     .header {
       background: #2c3e50;
       color: white;
-      padding: 16px;
+      padding: 14px 16px;
       font-size: 18px;
       font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* On/off toggle switch */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 24px;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background: #7f8c8d;
+      border-radius: 24px;
+      transition: 0.2s;
+    }
+
+    .slider:before {
+      content: "";
+      position: absolute;
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background: white;
+      border-radius: 50%;
+      transition: 0.2s;
+    }
+
+    .switch input:checked + .slider {
+      background: #27ae60;
+    }
+
+    .switch input:checked + .slider:before {
+      transform: translateX(20px);
     }
 
     .container {
       padding: 16px;
-    }
-
-    .form-group {
-      margin-bottom: 16px;
     }
 
     label {
@@ -39,22 +81,109 @@
       font-size: 13px;
     }
 
-    input[type="text"],
-    input[type="url"] {
+    /* JSON / List view switcher */
+    .view-switch {
+      display: flex;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      overflow: hidden;
+      margin-bottom: 12px;
+      width: fit-content;
+    }
+
+    .view-switch button {
+      padding: 6px 16px;
+      font-size: 12px;
+      font-weight: 600;
+      border: none;
+      background: white;
+      color: #666;
+      cursor: pointer;
+    }
+
+    .view-switch button.active {
+      background: #2c3e50;
+      color: white;
+    }
+
+    textarea {
       width: 100%;
       padding: 10px;
       border: 1px solid #ddd;
       border-radius: 4px;
-      font-size: 13px;
+      font-size: 12px;
+      font-family: "SF Mono", Menlo, Consolas, monospace;
+      min-height: 160px;
+      resize: vertical;
+      margin-bottom: 12px;
     }
 
-    input[type="text"]:focus,
-    input[type="url"]:focus,
-    select:focus,
-    textarea:focus {
-      outline: none;
-      border-color: #3498db;
-      box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.1);
+    /* List view */
+    .header-list {
+      background: white;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      margin-bottom: 12px;
+      max-height: 240px;
+      overflow-y: auto;
+    }
+
+    .header-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-bottom: 1px solid #eee;
+    }
+
+    .header-row:last-child {
+      border-bottom: none;
+    }
+
+    .header-row input[type="checkbox"] {
+      flex-shrink: 0;
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+    }
+
+    .header-row-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .header-row-name {
+      font-weight: 600;
+      font-size: 13px;
+      color: #2c3e50;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .header-row-value {
+      font-size: 12px;
+      color: #7f8c8d;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .header-row.off .header-row-info {
+      opacity: 0.4;
+    }
+
+    .empty-list {
+      padding: 12px;
+      color: #999;
+      font-size: 12px;
+    }
+
+    input[type="text"] {
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 13px;
     }
 
     select {
@@ -65,16 +194,47 @@
       background: white;
     }
 
-    textarea {
-      width: 100%;
-      padding: 10px;
-      border: 1px solid #ddd;
+    textarea:focus,
+    input[type="text"]:focus,
+    select:focus {
+      outline: none;
+      border-color: #3498db;
+      box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.1);
+    }
+
+    button {
+      padding: 10px 12px;
+      color: white;
+      border: none;
       border-radius: 4px;
-      font-size: 12px;
-      font-family: "SF Mono", Menlo, Consolas, monospace;
-      min-height: 90px;
-      resize: vertical;
-      margin-bottom: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    button.primary {
+      width: 100%;
+      background: #27ae60;
+    }
+
+    button.primary:hover {
+      background: #229954;
+    }
+
+    button.secondary {
+      background: #3498db;
+    }
+
+    button.secondary:hover {
+      background: #2980b9;
+    }
+
+    button.delete {
+      background: #e74c3c;
+    }
+
+    button.delete:hover {
+      background: #c0392b;
     }
 
     .row {
@@ -90,169 +250,14 @@
     }
 
     .row button {
-      width: auto;
-      margin-top: 0;
       flex-shrink: 0;
-    }
-
-    .header-input-group {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 8px;
-    }
-
-    .header-input-group input {
-      flex: 1;
-    }
-
-    button.delete,
-    button.edit,
-    button.save,
-    button.cancel {
-      padding: 8px 12px;
-      color: white;
-      border: none;
-      border-radius: 4px;
-      cursor: pointer;
-      font-size: 12px;
-    }
-
-    button.delete {
-      background: #e74c3c;
-    }
-
-    button.delete:hover {
-      background: #c0392b;
-    }
-
-    button.edit {
-      background: #3498db;
-    }
-
-    button.edit:hover {
-      background: #2980b9;
-    }
-
-    button.save {
-      background: #27ae60;
-    }
-
-    button.save:hover {
-      background: #229954;
-    }
-
-    button.cancel {
-      background: #95a5a6;
-    }
-
-    button.cancel:hover {
-      background: #7f8c8d;
-    }
-
-    .header-item.edit-mode {
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .edit-inputs {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .edit-inputs input {
-      padding: 8px;
-      border: 1px solid #3498db;
-      border-radius: 4px;
-      font-size: 12px;
-    }
-
-    .edit-buttons {
-      display: flex;
-      gap: 8px;
-    }
-
-    .edit-buttons button {
-      flex: 1;
-      padding: 8px;
-    }
-
-    button.primary {
-      width: 100%;
-      padding: 10px;
-      background: #27ae60;
-      color: white;
-      border: none;
-      border-radius: 4px;
-      font-weight: 600;
-      cursor: pointer;
-      font-size: 13px;
-    }
-
-    button.primary:hover {
-      background: #229954;
-    }
-
-    button.secondary {
-      width: 100%;
-      padding: 10px;
-      background: #3498db;
-      color: white;
-      border: none;
-      border-radius: 4px;
-      font-weight: 600;
-      cursor: pointer;
-      font-size: 13px;
-      margin-top: 8px;
-    }
-
-    button.secondary:hover {
-      background: #2980b9;
-    }
-
-    .headers-list {
-      background: white;
-      border-radius: 4px;
-      margin-bottom: 16px;
-    }
-
-    .header-item {
-      padding: 12px;
-      border-bottom: 1px solid #eee;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .header-item:last-child {
-      border-bottom: none;
-    }
-
-    .header-item-info {
-      flex: 1;
-      overflow: hidden;
-    }
-
-    .header-item-name {
-      font-weight: 600;
-      font-size: 13px;
-      color: #2c3e50;
-    }
-
-    .header-item-value {
-      font-size: 12px;
-      color: #7f8c8d;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
     }
 
     .status {
       padding: 12px;
       border-radius: 4px;
       font-size: 12px;
-      margin-bottom: 16px;
+      margin-bottom: 12px;
       display: none;
     }
 
@@ -277,43 +282,34 @@
 </head>
 <body>
   <div class="header">
-    Custom Header Injector
+    <span>HeaderX</span>
+    <label class="switch" title="Turn header injection on/off">
+      <input type="checkbox" id="enabledToggle">
+      <span class="slider"></span>
+    </label>
   </div>
 
   <div class="container">
     <div id="status" class="status"></div>
 
-    <div class="form-group">
-      <label for="urlFilter">Target URL (optional — leave empty to apply to all URLs):</label>
-      <input
-        type="text"
-        id="urlFilter"
-        placeholder="e.g., localhost, 127.0.0.1, example.com"
-      >
+    <label>Headers — applied to all URLs while turned on:</label>
+
+    <div class="view-switch">
+      <button id="viewJsonBtn" class="active">JSON</button>
+      <button id="viewListBtn">List</button>
     </div>
 
-    <div class="divider"></div>
+    <textarea
+      id="jsonBox"
+      spellcheck="false"
+      placeholder='[{"name": "X-Custom-Header", "value": "value"}]
+or
+{"X-Custom-Header": "value", "Authorization": "Bearer token"}'
+    ></textarea>
 
-    <label>Headers to inject:</label>
-    <div class="headers-list" id="headersList"></div>
+    <div class="header-list" id="headerList" style="display: none;"></div>
 
-    <div class="header-input-group">
-      <input
-        type="text"
-        id="headerName"
-        placeholder="Header name (e.g., X-Custom-Header)"
-      >
-      <input
-        type="text"
-        id="headerValue"
-        placeholder="Header value"
-      >
-      <button class="secondary" id="addBtn" style="width: auto; flex-shrink: 0;">
-        Add
-      </button>
-    </div>
-
-    <button class="primary" id="saveBtn">Save & Apply Rules</button>
+    <button class="primary" id="saveBtn">Save & Apply</button>
 
     <div class="divider"></div>
 
@@ -328,19 +324,6 @@
     <div class="row">
       <input type="text" id="profileName" placeholder="Profile name">
       <button class="secondary" id="saveProfileBtn">Save Profile</button>
-    </div>
-
-    <div class="divider"></div>
-
-    <label for="jsonBox">Import / export JSON:</label>
-    <textarea
-      id="jsonBox"
-      spellcheck="false"
-      placeholder='[{"name": "X-Custom-Header", "value": "value"}] or {"urlFilter": "localhost", "headers": [...]}'
-    ></textarea>
-    <div class="row">
-      <button class="secondary" id="importJsonBtn" style="flex: 1;">Import JSON</button>
-      <button class="secondary" id="exportJsonBtn" style="flex: 1;">Export JSON</button>
     </div>
   </div>
 

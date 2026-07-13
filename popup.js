@@ -1,181 +1,233 @@
-const headersList = document.getElementById("headersList");
-const headerNameInput = document.getElementById("headerName");
-const headerValueInput = document.getElementById("headerValue");
-const addBtn = document.getElementById("addBtn");
+const jsonBox = document.getElementById("jsonBox");
+const headerList = document.getElementById("headerList");
+const viewJsonBtn = document.getElementById("viewJsonBtn");
+const viewListBtn = document.getElementById("viewListBtn");
 const saveBtn = document.getElementById("saveBtn");
-const urlFilterInput = document.getElementById("urlFilter");
+const enabledToggle = document.getElementById("enabledToggle");
 const statusDiv = document.getElementById("status");
 const profileSelect = document.getElementById("profileSelect");
 const profileNameInput = document.getElementById("profileName");
 const saveProfileBtn = document.getElementById("saveProfileBtn");
 const loadProfileBtn = document.getElementById("loadProfileBtn");
 const deleteProfileBtn = document.getElementById("deleteProfileBtn");
-const jsonBox = document.getElementById("jsonBox");
-const importJsonBtn = document.getElementById("importJsonBtn");
-const exportJsonBtn = document.getElementById("exportJsonBtn");
 
-let headers = [];
-let editingIndex = null;
+let headers = [];   // [{ name, value, enabled }]
 let profiles = {};
+let viewMode = "json";
 
 async function loadState() {
-  const { headers: saved = [], urlFilter = "", profiles: savedProfiles = {} } =
-    await chrome.storage.local.get(["headers", "urlFilter", "profiles"]);
-  headers = saved;
-  profiles = savedProfiles;
-  urlFilterInput.value = urlFilter;
-  renderHeaders();
+  const state = await chrome.storage.local.get(["headers", "enabled", "profiles", "viewMode"]);
+  headers = normalizeHeaders(state.headers || []);
+  profiles = state.profiles || {};
+  enabledToggle.checked = state.enabled || false;
+  jsonBox.value = headers.length > 0 ? serializeHeaders(headers) : "";
   renderProfiles();
+  setView(state.viewMode || "json");
 }
 
-function renderProfiles() {
-  profileSelect.innerHTML = '<option value="">— saved profiles —</option>';
-  Object.keys(profiles).sort().forEach(name => {
-    const opt = document.createElement("option");
-    opt.value = name;
-    opt.textContent = `${name} (${profiles[name].headers.length} header${profiles[name].headers.length === 1 ? "" : "s"})`;
-    profileSelect.appendChild(opt);
-  });
+// Older saved headers have no per-header enabled flag; default them to on
+function normalizeHeaders(list) {
+  return list.map(h => ({ ...h, enabled: h.enabled !== false }));
 }
 
-function renderHeaders() {
-  headersList.innerHTML = "";
+// --- View switching ---
+
+function setView(mode) {
+  viewMode = mode;
+  viewJsonBtn.classList.toggle("active", mode === "json");
+  viewListBtn.classList.toggle("active", mode === "list");
+  jsonBox.style.display = mode === "json" ? "" : "none";
+  saveBtn.style.display = mode === "json" ? "" : "none";
+  headerList.style.display = mode === "list" ? "" : "none";
+  if (mode === "list") {
+    renderList();
+  }
+  chrome.storage.local.set({ viewMode: mode });
+}
+
+viewJsonBtn.addEventListener("click", () => {
+  if (viewMode === "json") return;
+  jsonBox.value = headers.length > 0 ? serializeHeaders(headers) : "";
+  setView("json");
+});
+
+viewListBtn.addEventListener("click", () => {
+  if (viewMode === "list") return;
+  // The textarea is the source of truth in JSON view — parse it before leaving
+  try {
+    headers = parseHeaders(jsonBox.value);
+  } catch (err) {
+    showStatus(`Fix the JSON before switching views: ${err.message}`, "error");
+    return;
+  }
+  setView("list");
+});
+
+// --- List view ---
+
+function renderList() {
+  headerList.innerHTML = "";
 
   if (headers.length === 0) {
-    headersList.innerHTML = '<div style="padding: 12px; color: #999; font-size: 12px;">No headers added yet</div>';
+    headerList.innerHTML = '<div class="empty-list">No headers — add them in the JSON view</div>';
     return;
   }
 
   headers.forEach((header, index) => {
-    const item = document.createElement("div");
-    item.className = "header-item" + (editingIndex === index ? " edit-mode" : "");
+    const row = document.createElement("div");
+    row.className = "header-row" + (header.enabled ? "" : " off");
 
-    if (editingIndex === index) {
-      // Edit mode
-      item.innerHTML = `
-        <div class="edit-inputs">
-          <input type="text" class="edit-name" value="${escapeHtml(header.name)}" placeholder="Header name">
-          <input type="text" class="edit-value" value="${escapeHtml(header.value)}" placeholder="Header value">
-        </div>
-        <div class="edit-buttons">
-          <button class="save" data-index="${index}">Save</button>
-          <button class="cancel" data-index="${index}">Cancel</button>
-        </div>
-      `;
-    } else {
-      // View mode
-      item.innerHTML = `
-        <div class="header-item-info">
-          <div class="header-item-name">${escapeHtml(header.name)}</div>
-          <div class="header-item-value">${escapeHtml(header.value)}</div>
-        </div>
-        <div style="display: flex; gap: 8px;">
-          <button class="edit" data-index="${index}">Edit</button>
-          <button class="delete" data-index="${index}">Remove</button>
-        </div>
-      `;
-    }
-
-    headersList.appendChild(item);
-  });
-
-  // Attach event listeners
-  document.querySelectorAll("button.delete").forEach(btn => {
-    btn.addEventListener("click", (e) => {
-      const index = parseInt(e.target.dataset.index);
-      headers.splice(index, 1);
-      editingIndex = null;
-      renderHeaders();
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = header.enabled;
+    checkbox.title = "Turn this header on/off";
+    checkbox.addEventListener("change", () => {
+      headers[index].enabled = checkbox.checked;
+      row.classList.toggle("off", !checkbox.checked);
+      applyCurrent(() => {
+        showStatus(`"${header.name}" turned ${checkbox.checked ? "on" : "off"}`, "success");
+      });
     });
-  });
 
-  document.querySelectorAll("button.edit").forEach(btn => {
-    btn.addEventListener("click", (e) => {
-      editingIndex = parseInt(e.target.dataset.index);
-      renderHeaders();
-      setTimeout(() => {
-        document.querySelector(".edit-name").focus();
-      }, 0);
-    });
-  });
+    const info = document.createElement("div");
+    info.className = "header-row-info";
 
-  document.querySelectorAll("button.save").forEach(btn => {
-    btn.addEventListener("click", (e) => {
-      const index = parseInt(e.target.dataset.index);
-      const newName = document.querySelector(".edit-name").value.trim();
-      const newValue = document.querySelector(".edit-value").value.trim();
+    const nameDiv = document.createElement("div");
+    nameDiv.className = "header-row-name";
+    nameDiv.textContent = header.name;
 
-      if (!newName || !newValue) {
-        showStatus("Header name and value required", "error");
-        return;
-      }
+    const valueDiv = document.createElement("div");
+    valueDiv.className = "header-row-value";
+    valueDiv.textContent = header.value;
+    valueDiv.title = header.value;
 
-      headers[index] = { name: newName, value: newValue };
-      editingIndex = null;
-      renderHeaders();
-      showStatus("Header updated", "success");
-    });
-  });
-
-  document.querySelectorAll("button.cancel").forEach(btn => {
-    btn.addEventListener("click", () => {
-      editingIndex = null;
-      renderHeaders();
-    });
+    info.appendChild(nameDiv);
+    info.appendChild(valueDiv);
+    row.appendChild(checkbox);
+    row.appendChild(info);
+    headerList.appendChild(row);
   });
 }
 
-function escapeHtml(text) {
-  const div = document.createElement("div");
-  div.textContent = text;
-  return div.innerHTML;
+// --- Parsing / serializing ---
+
+// Header values must be sent as strings; JSON-serialize object/array values
+// so e.g. {"sellableProducts": "tep3"} becomes '{"sellableProducts":"tep3"}'
+function toHeaderValue(value) {
+  if (typeof value === "object" && value !== null) {
+    return JSON.stringify(value);
+  }
+  return String(value);
 }
 
-addBtn.addEventListener("click", () => {
-  const name = headerNameInput.value.trim();
-  const value = headerValueInput.value.trim();
-
-  if (!name || !value) {
-    showStatus("Header name and value required", "error");
-    return;
+// Accepts [{"name": "X", "value": "y", "enabled": true}, ...] or
+// {"X-Header": "value", ...}. Empty text means no headers.
+function parseHeaders(text) {
+  if (!text.trim()) {
+    return [];
   }
 
-  headers.push({ name, value });
-  headerNameInput.value = "";
-  headerValueInput.value = "";
-  renderHeaders();
-  showStatus("Header added", "success");
-});
+  const parsed = JSON.parse(text);
 
-headerNameInput.addEventListener("keypress", (e) => {
-  if (e.key === "Enter") addBtn.click();
-});
+  let list;
+  if (Array.isArray(parsed)) {
+    list = parsed;
+  } else if (parsed && typeof parsed === "object") {
+    list = Object.entries(parsed).map(([name, value]) => ({ name, value }));
+  } else {
+    throw new Error("expected a JSON array or object");
+  }
 
-headerValueInput.addEventListener("keypress", (e) => {
-  if (e.key === "Enter") addBtn.click();
-});
+  const valid = list
+    .filter(h => h && typeof h.name === "string" && h.name.trim() && h.value !== undefined)
+    .map(h => ({
+      name: h.name.trim(),
+      value: toHeaderValue(h.value),
+      enabled: h.enabled !== false
+    }));
 
-saveBtn.addEventListener("click", async () => {
-  const urlFilter = urlFilterInput.value.trim();
+  if (valid.length === 0) {
+    throw new Error("no valid headers found (each needs a name and value)");
+  }
 
+  return valid;
+}
+
+// Compact {"name": "value"} map when everything is on and names are unique;
+// otherwise the array format, which can carry the per-header enabled flags
+function serializeHeaders(list) {
+  const allOn = list.every(h => h.enabled);
+  const uniqueNames = new Set(list.map(h => h.name)).size === list.length;
+
+  if (allOn && uniqueNames) {
+    const map = {};
+    list.forEach(h => {
+      map[h.name] = h.value;
+    });
+    return JSON.stringify(map, null, 2);
+  }
+
+  return JSON.stringify(
+    list.map(({ name, value, enabled }) => ({ name, value, enabled })),
+    null,
+    2
+  );
+}
+
+// --- Apply ---
+
+function applyCurrent(onSuccess) {
   chrome.runtime.sendMessage(
-    {
-      action: "updateRules",
-      headers,
-      urlFilter
-    },
+    { action: "updateRules", headers, enabled: enabledToggle.checked },
     (response) => {
       if (response && response.success) {
-        showStatus(
-          `Applied ${headers.length} header(s) to ${urlFilter ? `"${urlFilter}"` : "all URLs"}`,
-          "success"
-        );
+        onSuccess();
+      } else {
+        showStatus("Failed to apply rules", "error");
       }
     }
   );
+}
+
+saveBtn.addEventListener("click", () => {
+  try {
+    headers = parseHeaders(jsonBox.value);
+  } catch (err) {
+    showStatus(`Invalid JSON: ${err.message}`, "error");
+    return;
+  }
+
+  const active = headers.filter(h => h.enabled).length;
+  applyCurrent(() => {
+    showStatus(
+      enabledToggle.checked
+        ? `Saved — ${active} header(s) active on all URLs`
+        : `Saved ${headers.length} header(s) — turn the toggle on to activate`,
+      "success"
+    );
+  });
+});
+
+enabledToggle.addEventListener("change", () => {
+  const enabled = enabledToggle.checked;
+  applyCurrent(() => {
+    showStatus(
+      enabled
+        ? `Turned on — ${headers.filter(h => h.enabled).length} header(s) active`
+        : "Turned off — no headers injected",
+      "success"
+    );
+  });
 });
 
 // --- Profiles ---
+
+function currentHeaders() {
+  if (viewMode === "json") {
+    return parseHeaders(jsonBox.value); // may throw
+  }
+  return headers;
+}
 
 saveProfileBtn.addEventListener("click", async () => {
   const name = profileNameInput.value.trim() || profileSelect.value;
@@ -185,10 +237,15 @@ saveProfileBtn.addEventListener("click", async () => {
     return;
   }
 
-  profiles[name] = {
-    headers: [...headers],
-    urlFilter: urlFilterInput.value.trim()
-  };
+  let toSave;
+  try {
+    toSave = currentHeaders();
+  } catch (err) {
+    showStatus(`Invalid JSON: ${err.message}`, "error");
+    return;
+  }
+
+  profiles[name] = { headers: toSave };
   await chrome.storage.local.set({ profiles });
   profileNameInput.value = "";
   renderProfiles();
@@ -204,11 +261,16 @@ loadProfileBtn.addEventListener("click", () => {
     return;
   }
 
-  headers = [...profiles[name].headers];
-  urlFilterInput.value = profiles[name].urlFilter || "";
-  editingIndex = null;
-  renderHeaders();
-  showStatus(`Profile "${name}" loaded — click Save & Apply Rules to activate`, "success");
+  headers = normalizeHeaders(profiles[name].headers);
+  jsonBox.value = serializeHeaders(headers);
+  if (viewMode === "list") {
+    renderList();
+    applyCurrent(() => {
+      showStatus(`Profile "${name}" loaded and applied`, "success");
+    });
+  } else {
+    showStatus(`Profile "${name}" loaded — click Save & Apply to activate`, "success");
+  }
 });
 
 deleteProfileBtn.addEventListener("click", async () => {
@@ -225,72 +287,16 @@ deleteProfileBtn.addEventListener("click", async () => {
   showStatus(`Profile "${name}" deleted`, "success");
 });
 
-// --- JSON import / export ---
-
-exportJsonBtn.addEventListener("click", () => {
-  jsonBox.value = JSON.stringify(
-    { urlFilter: urlFilterInput.value.trim(), headers },
-    null,
-    2
-  );
-  showStatus("Exported current set — copy the JSON below", "success");
-});
-
-importJsonBtn.addEventListener("click", () => {
-  const text = jsonBox.value.trim();
-
-  if (!text) {
-    showStatus("Paste JSON into the box first", "error");
-    return;
-  }
-
-  let parsed;
-  try {
-    parsed = JSON.parse(text);
-  } catch (err) {
-    showStatus(`Invalid JSON: ${err.message}`, "error");
-    return;
-  }
-
-  // Accepted formats:
-  //   [{"name": "X", "value": "y"}, ...]
-  //   {"urlFilter": "...", "headers": [{"name": "X", "value": "y"}, ...]}
-  //   {"X-Header": "value", ...}
-  let imported;
-  if (Array.isArray(parsed)) {
-    imported = parsed;
-  } else if (parsed && Array.isArray(parsed.headers)) {
-    imported = parsed.headers;
-    if (typeof parsed.urlFilter === "string") {
-      urlFilterInput.value = parsed.urlFilter;
-    }
-  } else if (parsed && typeof parsed === "object") {
-    imported = Object.entries(parsed).map(([name, value]) => ({
-      name,
-      value: String(value)
-    }));
-  } else {
-    showStatus("Unrecognized JSON format", "error");
-    return;
-  }
-
-  const valid = imported.filter(
-    h => h && typeof h.name === "string" && h.name.trim() && h.value !== undefined
-  );
-
-  if (valid.length === 0) {
-    showStatus("No valid headers found in JSON", "error");
-    return;
-  }
-
-  headers = valid.map(h => ({ name: h.name.trim(), value: String(h.value) }));
-  editingIndex = null;
-  renderHeaders();
-  showStatus(
-    `Imported ${headers.length} header(s) — click Save & Apply Rules to activate`,
-    "success"
-  );
-});
+function renderProfiles() {
+  profileSelect.innerHTML = '<option value="">— saved profiles —</option>';
+  Object.keys(profiles).sort().forEach(name => {
+    const opt = document.createElement("option");
+    opt.value = name;
+    const count = profiles[name].headers.length;
+    opt.textContent = `${name} (${count} header${count === 1 ? "" : "s"})`;
+    profileSelect.appendChild(opt);
+  });
+}
 
 function showStatus(message, type) {
   statusDiv.textContent = message;

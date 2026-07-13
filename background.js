@@ -1,21 +1,16 @@
-async function buildRules(headers, urlFilter) {
-  if (!headers || headers.length === 0) {
+function buildRules(headers, enabled) {
+  // Per-header flag: enabled defaults to true unless explicitly false
+  const active = (headers || []).filter(h => h.enabled !== false);
+
+  if (!enabled || active.length === 0) {
     return [];
   }
 
-  const requestHeaders = headers.map(h => ({
+  const requestHeaders = active.map(h => ({
     header: h.name,
     operation: "set",
     value: h.value
   }));
-
-  // No urlFilter means the rule matches every URL
-  const condition = {
-    resourceTypes: ["main_frame", "sub_frame", "xmlhttprequest", "ping"]
-  };
-  if (urlFilter) {
-    condition.urlFilter = urlFilter;
-  }
 
   return [
     {
@@ -25,13 +20,16 @@ async function buildRules(headers, urlFilter) {
         type: "modifyHeaders",
         requestHeaders
       },
-      condition
+      condition: {
+        // No urlFilter: matches every URL while enabled
+        resourceTypes: ["main_frame", "sub_frame", "xmlhttprequest", "ping"]
+      }
     }
   ];
 }
 
-async function applyRules(headers, urlFilter) {
-  const rules = await buildRules(headers, urlFilter);
+async function applyRules(headers, enabled) {
+  const rules = buildRules(headers, enabled);
   const existingRules = await chrome.declarativeNetRequest.getDynamicRules();
   const existingIds = existingRules.map(rule => rule.id);
 
@@ -40,24 +38,28 @@ async function applyRules(headers, urlFilter) {
     addRules: rules
   });
 
-  console.log(`Applied ${rules.length} rule(s) with ${headers?.length || 0} header(s)`);
+  console.log(
+    enabled
+      ? `HeaderX on: injecting ${rules[0]?.action.requestHeaders.length || 0} header(s)`
+      : "HeaderX off: no headers injected"
+  );
 }
 
 chrome.runtime.onInstalled.addListener(async () => {
-  const { headers = [], urlFilter = "" } = await chrome.storage.local.get([
+  const { headers = [], enabled = false } = await chrome.storage.local.get([
     "headers",
-    "urlFilter"
+    "enabled"
   ]);
-  await applyRules(headers, urlFilter);
+  await applyRules(headers, enabled);
 });
 
 chrome.runtime.onMessage.addListener(async (message, sender, sendResponse) => {
   if (message.action === "updateRules") {
     await chrome.storage.local.set({
       headers: message.headers,
-      urlFilter: message.urlFilter
+      enabled: message.enabled
     });
-    await applyRules(message.headers, message.urlFilter);
+    await applyRules(message.headers, message.enabled);
     sendResponse({ success: true });
   }
 });
