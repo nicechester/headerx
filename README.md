@@ -1,6 +1,8 @@
 # HeaderX
 
-A lightweight browser extension for Chrome and Safari that injects custom HTTP headers into web requests. Perfect for local development, testing APIs, and adding authentication tokens on the fly.
+A lightweight browser extension for Chrome (and other Chromium-based browsers) that injects custom HTTP headers into web requests. Perfect for local development, testing APIs, and adding authentication tokens on the fly.
+
+> Looking for Safari? Safari support lives in a separate project, since Safari extensions ship as a native macOS app and Safari's `declarativeNetRequest` only accepts standard header names.
 
 ## Features
 
@@ -14,25 +16,12 @@ A lightweight browser extension for Chrome and Safari that injects custom HTTP h
 
 ## Installation
 
-### Chrome
-
 1. Clone or download this extension folder
 2. Open Chrome and go to `chrome://extensions/`
 3. Toggle **Developer mode** (top right corner)
 4. Click **Load unpacked**
 5. Select this folder
 6. The extension icon will appear in your toolbar
-
-### Safari
-
-1. Clone or download this extension folder
-2. Open Terminal and run:
-   ```bash
-   xcrun safari-web-extension-converter /path/to/headerx
-   ```
-3. Open the generated Xcode project
-4. Click the **Play/Run** button to build and load the extension
-5. Enable it in Safari **Settings** → **Extensions**
 
 ## Usage
 
@@ -120,7 +109,6 @@ headerx/
 
 - Headers apply to **all URLs** while enabled — be careful with sensitive headers like `Authorization`, since they'll be sent to every site you visit
 - Headers are applied to main frames, subframes, XHR, and ping requests
-- Safari requires Xcode to load the extension, and unsigned extensions need developer mode enabled
 
 ## Troubleshooting
 
@@ -133,17 +121,12 @@ headerx/
 - The textarea must contain a JSON array of `{"name": ..., "value": ...}` objects or a plain `{"Header": "value"}` map
 - Each header needs a non-empty name and a value
 
-**Safari extension won't load:**
-- Ensure **"Show features for web developers"** is checked in Safari Settings → Advanced
-- Run the `safari-web-extension-converter` again and rebuild the Xcode project
-
 ## Development
 
 To modify the extension:
 
 1. Edit `popup.html`, `popup.js`, or `background.js`
-2. For Chrome: Reload the extension from `chrome://extensions/`
-3. For Safari: Rebuild the Xcode project and re-run it
+2. Reload the extension from `chrome://extensions/`
 
 ## License
 

@@ -1,0 +1,1 @@
+HeaderX stores all data locally and transmits nothing
