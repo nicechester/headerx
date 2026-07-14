@@ -2,6 +2,8 @@
 
 A browser extension that adds custom HTTP headers to your requests.
 
+> Looking for Safari? Safari ships as a native macOS app — see **[nicechester/headerx-safari-macos](https://github.com/nicechester/headerx-safari-macos)**.
+
 ## Download & Install
 
 ### Latest Release
@@ -15,21 +17,6 @@ Download the latest version from [GitHub Releases](https://github.com/nicecheste
 3. Open your browser and go to `chrome://extensions/` (Chrome) or `edge://extensions/` (Edge)
 4. Enable "Developer mode" (toggle in top right)
 5. Click "Load unpacked" and select the extracted folder
-
-### Safari
-
-1. Download `HeaderX-safari-v1.0.zip` from [releases](https://github.com/nicechester/headerx/releases)
-2. Extract the ZIP file
-3. Open Safari → Settings → Extensions
-4. Drag and drop the extracted folder into the Extensions window
-5. Grant necessary permissions when prompted
-
-### macOS App
-
-1. Download `HeaderX.dmg` from [releases](https://github.com/nicechester/headerx/releases)
-2. Open the DMG file
-3. Drag HeaderX to your Applications folder
-4. Launch from Applications
 
 ## Features
 
