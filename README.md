@@ -2,6 +2,8 @@
 
 A browser extension that adds custom HTTP headers to your requests.
 
+![HeaderX popup with list view, profiles, and active header badge](screenshot.png)
+
 > Looking for Safari? Safari ships as a native macOS app — see **[nicechester/headerx-safari-macos](https://github.com/nicechester/headerx-safari-macos)**.
 
 ## Download & Install
