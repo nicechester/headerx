@@ -12,7 +12,7 @@ Download the latest version from [GitHub Releases](https://github.com/nicecheste
 
 ### Chrome / Edge
 
-1. Download `HeaderX-chrome-v1.0.zip` from [releases](https://github.com/nicechester/headerx/releases)
+1. Download `HeaderX-chrome-v1.2.0.zip` from [releases](https://github.com/nicechester/headerx/releases)
 2. Extract the ZIP file
 3. Open your browser and go to `chrome://extensions/` (Chrome) or `edge://extensions/` (Edge)
 4. Enable "Developer mode" (toggle in top right)
@@ -27,4 +27,4 @@ Download the latest version from [GitHub Releases](https://github.com/nicecheste
 
 ## Version
 
-v1.0.0 - Initial release
+v1.2.0 - Toolbar badge, profile combobox, inline header editing
