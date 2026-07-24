@@ -12,7 +12,7 @@ Download the latest version from [GitHub Releases](https://github.com/nicecheste
 
 ### Chrome / Edge
 
-1. Download `HeaderX-chrome-v1.3.0.zip` from [releases](https://github.com/nicechester/headerx/releases)
+1. Download `HeaderX-chrome-v1.4.0.zip` from [releases](https://github.com/nicechester/headerx/releases)
 2. Extract the ZIP file
 3. Open your browser and go to `chrome://extensions/` (Chrome) or `edge://extensions/` (Edge)
 4. Enable "Developer mode" (toggle in top right)
@@ -27,5 +27,6 @@ Download the latest version from [GitHub Releases](https://github.com/nicecheste
 
 ## Version
 
+v1.4.0 - Inline add/remove headers in list view, ghost icon buttons
 v1.3.0 - Profile auto-load, Apply/Save split, icon buttons, unsaved-change warning
 v1.2.0 - Toolbar badge, profile combobox, inline header editing
